@@ -1,0 +1,1 @@
+{"name": "BKPI Mahasiswa", "short_name": "BKPI Mahasiswa", "start_url": "mahasiswa.html", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#0f766e", "icons": [{"src": "m-icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "m-icon-512.png", "sizes": "512x512", "type": "image/png"}]}

@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+<link rel="manifest" href="a-manifest.json">
+<link rel="apple-touch-icon" href="a-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BKPI Admin"><meta charset="utf-8"><title>ABSENSI BKPI Admin</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="a-app.css"></head><body>
+<header><h1>Admin BKPI</h1><button id="tema" type="button"></button></header>
+<p id="msg" role="status"></p>
+<form id="masuk" hidden><input type="email" id="email" placeholder="Email admin" autocomplete="username" required><input type="password" id="sandi" placeholder="Password" autocomplete="current-password" required><button class="utama" style="width:100%">Masuk</button></form>
+<div id="isi" hidden>
+<nav class="bawah"><button data-t="beranda"><span>🏠</span>Beranda</button><button data-t="harian"><span>✅</span>Absen</button><button data-t="tugas"><span>📁</span>Tugas</button><button data-t="info"><span>⚙️</span>Atur</button><button data-t="siswa"><span>👥</span>Pengguna</button></nav>
+<div class="seg" id="seg"><button data-s="harian">Harian</button><button data-s="bulanan">Bulanan</button></div>
+<section id="beranda"><div class="kartu" id="sapa"></div><div class="angka" id="angka"></div>
+<div class="kartu"><b>Perkembangan kehadiran (12 minggu)</b><div class="peta" id="peta"></div><div class="legenda"><i style="background:#f87171"></i>&lt;50%<i style="background:#fbbf24"></i>&lt;75%<i style="background:#4ade80"></i>&lt;90%<i style="background:#15803d"></i>90%+</div><div id="petainfo">Ketuk kotak untuk lihat detail.</div></div>
+<div class="kartu" id="belum"></div></section>
+<section id="tugas"><div class="kartu"><b>Pengumuman tugas</b><input id="judul" maxlength="80" placeholder="Judul tugas" aria-label="Judul tugas"><textarea id="isitugas" rows="4" maxlength="1000" placeholder="Petunjuk tugas" aria-label="Petunjuk tugas"></textarea><br><button id="ubahtugas" class="utama">Simpan perubahan</button><button id="tugasbaru">Jadikan tugas baru</button></div>
+<details class="kartu" id="setdrive"><summary><b>Pengaturan penyimpanan Drive</b></summary><input type="url" id="folder" placeholder="Link folder Google Drive" aria-label="Link folder Drive"><input type="url" id="skrip" placeholder="Link Apps Script (…/exec)" aria-label="Link Apps Script"><button id="setsimpan" class="utama">Simpan penyimpanan</button></details>
+<h3>File masuk</h3><div id="kiriman"></div></section>
+<section id="harian"><div class="dua"><input id="kelas" placeholder="Nama kelas" aria-label="Nama kelas"><input type="date" id="tgl" aria-label="Tanggal"></div>
+<div id="ringkas" class="kartu"></div><div id="daftar"></div>
+<div class="dua"><button id="sisaH">Sisanya Hadir</button><button id="sisaA">Sisanya Alpa</button></div>
+<textarea id="catatan" rows="3" placeholder="Catatan hari ini" aria-label="Catatan"></textarea>
+<div class="dua"><a class="btn utama" id="wa" target="_blank" rel="noopener">Kirim ke WA</a><button id="salin">Salin teks</button><button id="pdf">PDF hari ini</button></div></section>
+<section id="bulanan"><input type="month" id="bln" aria-label="Bulan"><p>Ketuk kotak: H → I → S → A → kosong.</p><div class="geser"><table id="grid"></table></div><h3>Rekap bulanan</h3><select id="pilihsiswa" aria-label="Pilih siswa" style="width:100%"></select>
+<div class="tabel"><table class="r" id="ringkasan"></table></div><h3 id="judulrinci">Detail keterangan</h3><div class="tabel"><table class="r" id="rinci"></table></div>
+<button id="pdfb" class="utama" style="width:100%">Unduh PDF</button></section>
+<section id="info"><textarea id="umumkan" rows="4" maxlength="1000" placeholder="Tulis pengumuman untuk semua siswa" aria-label="Pengumuman"></textarea><button id="kirimumum" class="utama" style="width:100%">Umumkan</button><div id="listumum"></div>
+<div class="kartu"><b>Jam absen (WIB)</b><div class="dua"><input type="time" id="za" aria-label="Mulai"><input type="time" id="zb" aria-label="Selesai"></div>Berlaku untuk Hadir, Izin, dan Sakit.<br><button id="zs" class="utama">Simpan jam</button><button id="zh">Bebas kapan saja</button></div>
+<div class="kartu"><b>Reset daftar hadir</b>
+Menghapus SEMUA riwayat absen dan catatan. Daftar pengguna tetap. Unduh PDF dulu kalau perlu.<br><button id="reset">Reset semua absen</button></div></section>
+<section id="siswa"><textarea id="nama" rows="3" placeholder="Nama pengguna baru (boleh beberapa, satu per baris)" aria-label="Nama pengguna baru"></textarea><input id="pwbaru" placeholder="Password (kosongkan = acak, beda tiap siswa)" aria-label="Password" autocomplete="off" style="width:100%;margin-bottom:8px"><button id="tambah" class="utama" style="width:100%">Tambah pengguna</button><div id="hp"></div><button id="keluar">Keluar akun</button></section>
+</div>
+<script src="jspdf.umd.min.js"></script><script src="jspdf.plugin.autotable.min.js"></script><script src="a-fb.js"></script>
+<script>
+var S=['Hadir','Izin','Sakit','Alpa'],tab='harian',namaDiisi=false,yakinHapus='';
+function siswa(){var s=pohon.publik&&pohon.publik.siswa||{};return Object.keys(s).map(function(i){return{id:i,nama:s[i].nama,n:s[i].n||0}}).sort(function(a,b){return a.n-b.n||a.nama.localeCompare(b.nama)})}
+function rec(t,i){return pohon.absen&&pohon.absen[t]&&pohon.absen[t][i]||null}
+function st(t,i){var r=rec(t,i);return r?r.s:'Belum'}
+function ket(t,i){var r=rec(t,i);return r&&r.k&&(r.s==='Izin'||r.s==='Sakit')?r.k:''}
+function kelas(){return pohon.publik&&pohon.publik.info&&pohon.publik.info.kelas||''}
+function catatanT(t){return pohon.catatan&&pohon.catatan[t]||''}
+async function tulis(x){try{pasang('',x,true);gambar();await db('PATCH','',x)}catch(e){dengar('',gambar);say('GAGAL menyimpan ('+e.message+'). Periksa internet atau Rules.')}}
+function setStatus(t,i,s){var x={},r=rec(t,i);x['absen/'+t+'/'+i]=s?{s:s,k:r&&r.k||'',w:Date.now()}:null;tulis(x)}
+function teks(){
+  var t=$('tgl').value,a=siswa(),grup=function(x){return a.filter(function(m){return st(t,m.id)===x})};
+  var o='*ABSENSI '+(kelas()||'BKPI').toUpperCase()+'*\n'+indo(t)+'\n\n'+S.concat('Belum').map(function(x){return x+': '+grup(x).length}).join('\n')+'\nJumlah: '+a.length;
+  S.concat('Belum').forEach(function(x){var l=grup(x);if(l.length)o+='\n\n*'+x+'*\n'+l.map(function(m,n){return(n+1)+'. '+m.nama+(ket(t,m.id)?' ('+ket(t,m.id)+')':'')}).join('\n')});
+  if(catatanT(t))o+='\n\n*Catatan:*\n'+catatanT(t);return o;
+}
+function harian(){
+  var t=$('tgl').value,a=siswa(),box=$('daftar');if(!t)return;
+  if(document.activeElement!==$('kelas'))$('kelas').value=kelas();
+  if(document.activeElement!==$('catatan'))$('catatan').value=catatanT(t);
+  $('ringkas').textContent=a.length?indo(t)+'\n'+S.concat('Belum').map(function(x){return x+' '+a.filter(function(m){return st(t,m.id)===x}).length}).join(' · '):'Isi daftar hadir di tab Pengguna.';
+  box.textContent='';
+  a.forEach(function(m,n){var w=el('div',box),b=el('button',w,null,st(t,m.id));el('b',b,(n+1)+'. '+m.nama);el('span',b,st(t,m.id));
+    if(ket(t,m.id))el('div',w,'📝 '+ket(t,m.id),'kartu');
+    b.onclick=function(){ubahAbsen(t,m)}});
+  $('wa').href='https://wa.me/?text='+encodeURIComponent(teks());
+}
+function data(){
+  var bln=$('bln').value,pilih=$('pilihsiswa').value,a=siswa().filter(function(m){return!pilih||m.id===pilih});
+  var hari=Object.keys(pohon.absen||{}).filter(function(x){return x.startsWith(bln)}).sort();
+  var ringkas=a.map(function(m){var v=hari.map(function(x){return st(x,m.id)}).filter(function(y){return y!=='Belum'}),c=S.map(function(s){return v.filter(function(y){return y===s}).length});return[m.nama].concat(c,v.length?Math.round(c[0]/v.length*100)+'%':'-')});
+  var rinci=[];hari.forEach(function(x){a.forEach(function(m){var s=st(x,m.id);if(s!=='Belum'&&(pilih||s!=='Hadir'))rinci.push([dmy(x),m.nama,s,ket(x,m.id)||'-'])})});
+  return{bln:bln,pilih:pilih,a:a,hari:hari,ringkas:ringkas,rinci:rinci};
+}
+function rekap(){
+  var sel=$('pilihsiswa'),a=siswa(),tanda=a.map(function(m){return m.id+m.nama}).join();
+  if(sel.dataset.tanda!==tanda){var lama=sel.value;sel.textContent='';el('option',sel,'Semua siswa').value='';a.forEach(function(m){el('option',sel,m.nama).value=m.id});sel.value=a.some(function(m){return m.id===lama})?lama:'';sel.dataset.tanda=tanda}
+  var d=data();$('judulrinci').textContent=d.pilih?'Detail harian':'Detail izin, sakit, alpa';
+  tabel('ringkasan',['Nama','H','I','S','A','%'],d.ringkas);tabel('rinci',['Tanggal','Nama','Status','Keterangan'],d.rinci);
+}
+function bulanan(){rekap();
+  var g=$('grid'),bln=$('bln').value,kiri=g.parentNode.scrollLeft,atas=g.parentNode.scrollTop;g.textContent='';if(!bln)return;
+  var p=bln.split('-'),hari=Array.from({length:new Date(+p[0],+p[1],0).getDate()},function(_,i){return bln+'-'+String(i+1).padStart(2,'0')});
+  var hr=el('tr',el('thead',g));el('th',hr,'Nama');hari.forEach(function(t,i){el('th',hr,i+1)});
+  var body=el('tbody',g);
+  siswa().forEach(function(m){var tr=el('tr',body);el('th',tr,m.nama);
+    hari.forEach(function(t,i){var r=rec(t,m.id),x=r&&r.s,b=el('button',el('td',tr),x?x[0]:'',x||'');b.setAttribute('aria-label',m.nama+' tanggal '+(i+1)+' '+(x||'kosong'));
+      b.onclick=function(){setStatus(t,m.id,x?S[S.indexOf(x)+1]:S[0])}})});
+  g.parentNode.scrollLeft=kiri;g.parentNode.scrollTop=atas;
+}
+function ms(v){var p=v.split(':');return(p[0]*60+ +p[1])*60000}
+function hm(x){var m=x/60000;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function kabari(){
+  if(!window.Android||!Android.kabar)return;
+  var t=hariIni();
+  siswa().map(function(m){return{m:m,r:rec(t,m.id)}}).filter(function(x){return x.r&&x.r.u}).sort(function(a,b){return a.r.w-b.r.w}).forEach(function(x){Android.kabar(String(x.r.w),'Absen masuk',x.m.nama+': '+x.r.s+(x.r.k?' ('+x.r.k+')':''))});
+}
+var jamLama='';
+function info(){
+  var z=pohon.publik&&pohon.publik.info&&pohon.publik.info.izin;
+  var tanda=z?z.a+'-'+z.b:'';if(tanda!==jamLama){jamLama=tanda;$('za').value=z?hm(z.a):'';$('zb').value=z?hm(z.b):''}
+  var box=$('listumum'),p=pohon.publik&&pohon.publik.pengumuman||{};box.textContent='';
+  Object.keys(p).sort(function(a,b){return p[b].w-p[a].w}).forEach(function(i){var c=el('div',box,null,'kartu');format(c,p[i].teks);umumEdit(c,i,p[i]);var h=el('button',c,'Hapus');h.onclick=function(){var x={};x['publik/pengumuman/'+i]=null;tulis(x)}});
+}
+function lama(){try{return JSON.parse(localStorage.getItem('hadirku'))}catch(e){return null}}
+function acak(){return String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000)}
+function sandi(i){return pohon.sandi&&pohon.sandi[i]||''}
+var ubah='';
+function lepas(x,i){var k=pohon.publik&&pohon.publik.klaim||{};if(k[i]){x['publik/klaim/'+i]=null;x['perangkat/'+k[i]]=null}}
+function kelola(){
+  if(ubah&&$('pwubah'))return;
+  var tanpa={};if(pohon.publik)siswa().forEach(function(m){if(!sandi(m.id)){tanpa['sandi/'+m.id]=acak();lepas(tanpa,m.id)}});
+  if(Object.keys(tanpa).length){tulis(tanpa);return}
+  var a=siswa(),l=lama();
+  if(!namaDiisi&&!a.length&&l&&l.siswa){$('nama').value=l.siswa.join('\n');namaDiisi=true}
+  var box=$('hp'),k=pohon.publik&&pohon.publik.klaim||{};box.textContent='';
+  el('p',box,'Pengguna terdaftar: '+a.length);
+  a.forEach(function(m){
+    var c=el('div',box,m.nama+(k[m.id]?' · HP terhubung':' · belum masuk')+'\nPassword: '+sandi(m.id)+'\n','kartu');
+    if(ubah===m.id){var inp=el('input',c);inp.id='pwubah';inp.value=sandi(m.id);inp.setAttribute('aria-label','Password baru '+m.nama);var ok=el('button',c,'Simpan');
+      ok.onclick=function(){var v=inp.value.trim();if(v.length<4){say('Password minimal 4 karakter.');return}ubah='';var x={};x['sandi/'+m.id]=v;lepas(x,m.id);tulis(x);say('Password diganti. Siswa harus masuk lagi.')}}
+    else{var g=el('button',c,'Ubah password');g.onclick=function(){ubah=m.id;kelola()}}
+    if(k[m.id]){var r=el('button',c,'Reset HP');r.onclick=function(){var x={};x['publik/klaim/'+m.id]=null;x['perangkat/'+k[m.id]]=null;tulis(x)}}
+    var h=el('button',c,yakinHapus===m.id?'Tekan lagi untuk hapus':'Hapus');
+    h.onclick=function(){
+      if(yakinHapus!==m.id){yakinHapus=m.id;kelola();return}
+      yakinHapus='';var x={};x['publik/siswa/'+m.id]=null;x['sandi/'+m.id]=null;if(k[m.id]){x['publik/klaim/'+m.id]=null;x['perangkat/'+k[m.id]]=null}tulis(x);say(m.nama+' dihapus.')};
+  });
+}
+function tugasNow(){return pohon.publik&&pohon.publik.tugas||{}}
+function beranda(){
+  var a=siswa(),t=hariIni(),hit=function(d,x){return a.filter(function(m){return st(d,m.id)===x}).length};
+  $('sapa').textContent='Halo, Admin 👋\n'+indo(t)+' · '+a.length+' pengguna';
+  var an=$('angka');an.textContent='';S.concat('Belum').forEach(function(x){var c=el('div',an);el('b',c,hit(t,x));el('span',c,x)});
+  var p=$('peta'),hr=new Date(t+'T00:00');p.textContent='';
+  var mulai=new Date(hr);mulai.setDate(hr.getDate()-((hr.getDay()+6)%7)-77);
+  for(var d=new Date(mulai);d<=hr;d.setDate(d.getDate()+1)){(function(k){
+    var ada=a.filter(function(m){return st(k,m.id)!=='Belum'}).length,h=hit(k,'Hadir'),pc=ada?Math.round(h/a.length*100):null;
+    var b=el('button',p,null,pc===null?'':pc<50?'l1':pc<75?'l2':pc<90?'l3':'l4');
+    var teks=indo(k)+': '+(ada?h+' dari '+a.length+' hadir ('+pc+'%)':'belum ada data');b.setAttribute('aria-label',teks);b.onclick=function(){$('petainfo').textContent=teks};
+  })(new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10))}
+  var l=a.filter(function(m){return st(t,m.id)==='Belum'});
+  $('belum').textContent='Belum absen hari ini ('+l.length+')\n'+(l.map(function(m){return m.nama}).join(', ')||'Semua sudah absen 🎉');
+}
+var tandaTugas=null,tandaSet=null;
+function tugas(){
+  var g=tugasNow(),x=JSON.stringify([g.judul,g.isi]),y=JSON.stringify([g.folder,g.skrip]);
+  if(x!==tandaTugas){tandaTugas=x;$('judul').value=g.judul||'';$('isitugas').value=g.isi||''}
+  if(y!==tandaSet){tandaSet=y;$('folder').value=g.folder?'https://drive.google.com/drive/folders/'+g.folder:'';$('skrip').value=g.skrip||'';if(!g.skrip)$('setdrive').open=true}
+  var box=$('kiriman'),k=g.id&&pohon.kiriman&&pohon.kiriman[g.id]||{},n=0;box.textContent='';
+  siswa().forEach(function(m){Object.values(k[m.id]||{}).sort(function(p,q){return q.w-p.w}).forEach(function(f){
+    var c=el('div',box,m.nama+'\n'+f.nama+'\n'+new Date(f.w).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})+'\n','kartu');n++;
+    if(/^https:\/\/drive\.google\.com\//.test(f.url)){var l=el('a',c,'Buka file','btn');l.href=f.url;l.target='_blank';l.rel='noopener'}})});
+  if(!n)el('div',box,'Belum ada file untuk tugas ini.','kartu');
+}
+function gambar(){kabari();({beranda:beranda,harian:harian,bulanan:bulanan,tugas:tugas,info:info,siswa:kelola})[tab]()}
+function simpanTugas(baru){
+  var g=tugasNow(),j=$('judul').value.trim();if(!j){say('Isi judul tugas dulu.');return}
+  var x={};x['publik/tugas/judul']=j;x['publik/tugas/isi']=$('isitugas').value.trim();
+  if(baru||!g.id){x['publik/tugas/id']='t'+Date.now();x['publik/pengumuman/p'+Date.now()]={teks:'📁 Tugas baru: '+j,w:Date.now()}}
+  tulis(x);say('Tugas disimpan.');
+}
+$('ubahtugas').onclick=function(){simpanTugas(false)};$('tugasbaru').onclick=function(){simpanTugas(true)};
+$('setsimpan').onclick=function(){
+  var f=$('folder').value.match(/\/folders\/([A-Za-z0-9_-]+)/),s=$('skrip').value.trim();
+  if(!f){say('Link folder harus link folder Google Drive.');return}
+  if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(s)){say('Link Apps Script harus berakhiran /exec.');return}
+  tulis({'publik/tugas/folder':f[1],'publik/tugas/skrip':s});say('Penyimpanan disimpan.')};
+function buka(t){tab=t;['beranda','harian','bulanan','tugas','info','siswa'].forEach(function(x){$(x).hidden=x!==t});var ab=t==='harian'||t==='bulanan';$('seg').hidden=!ab;document.querySelectorAll('[data-s]').forEach(function(b){b.className=b.dataset.s===t?'utama':''});document.querySelectorAll('[data-t]').forEach(function(b){b.className=b.dataset.t===(ab?'harian':t)?'utama':''});scrollTo(0,0);yakinHapus='';say('');gambar()}
+document.querySelectorAll('[data-t],[data-s]').forEach(function(b){b.onclick=function(){buka(b.dataset.t||b.dataset.s)}});
+$('tgl').value=hariIni();$('bln').value=hariIni().slice(0,7);
+$('pilihsiswa').onchange=rekap;$('tgl').onchange=harian;$('bln').onchange=bulanan;
+$('kelas').onchange=function(){tulis({'publik/info/kelas':$('kelas').value.trim()})};
+$('catatan').onchange=function(){var x={};x['catatan/'+$('tgl').value]=$('catatan').value.trim()||null;tulis(x)};
+function sisa(s){var t=$('tgl').value,x={};siswa().forEach(function(m){if(!rec(t,m.id))x['absen/'+t+'/'+m.id]={s:s,k:'',w:Date.now()}});if(Object.keys(x).length)tulis(x)}
+$('sisaH').onclick=function(){sisa('Hadir')};$('sisaA').onclick=function(){sisa('Alpa')};
+$('salin').onclick=async function(){try{if(window.Android)Android.salin(teks());else await navigator.clipboard.writeText(teks());say('Teks tersalin.')}catch(e){say('Gagal menyalin.')}};
+$('kirimumum').onclick=function(){var v=$('umumkan').value.trim();if(!v)return;var x={};x['publik/pengumuman/p'+Date.now()]={teks:v,w:Date.now()};$('umumkan').value='';tulis(x);say('Pengumuman dikirim.')};
+$('tambah').onclick=function(){
+  var a=siswa(),ada=a.map(function(m){return m.nama.toLowerCase()}),x={},id={},n=a.reduce(function(t,m){return Math.max(t,m.n+1)},0),jml=0;
+  $('nama').value.split('\n').map(function(v){return v.trim()}).filter(Boolean).forEach(function(v){
+    if(ada.indexOf(v.toLowerCase())>=0)return;ada.push(v.toLowerCase());id[v]='s'+Date.now().toString(36)+jml++;x['publik/siswa/'+id[v]]={nama:v,n:n++};x['sandi/'+id[v]]=$('pwbaru').value.trim()||acak()});
+  if($('pwbaru').value.trim()&&$('pwbaru').value.trim().length<4){say('Password minimal 4 karakter.');return}
+  if(!jml){say('Tidak ada nama baru.');return}
+  // bawa absen lama dari aplikasi versi sebelumnya
+  var l=lama();if(!a.length&&l){Object.keys(l.log||{}).forEach(function(t){Object.keys(l.log[t]).forEach(function(v){if(id[v])x['absen/'+t+'/'+id[v]]={s:l.log[t][v],k:l.ket&&l.ket[t]&&l.ket[t][v]||'',w:Date.now()}})});
+    if(l.kelas)x['publik/info/kelas']=l.kelas;Object.keys(l.cat||{}).forEach(function(t){x['catatan/'+t]=l.cat[t]})}
+  $('nama').value='';$('pwbaru').value='';namaDiisi=true;tulis(x);say(jml+' pengguna ditambahkan.');
+};
+function unduh(sebulan){
+  var t=$('tgl').value,a=siswa(),doc=new jspdf.jsPDF(),d=sebulan?data():null;
+  if(!a.length||sebulan&&!d.rinci.length&&!d.hari.length){say('Belum ada data.');return}
+  doc.setFontSize(15);doc.text('DAFTAR HADIR '+(kelas()||'BKPI').toUpperCase(),105,16,{align:'center'});
+  doc.setFontSize(11);doc.text(sebulan?'Rekap '+d.bln+(d.pilih?' - '+d.a[0].nama:' ('+d.hari.length+' hari tercatat)'):indo(t),105,23,{align:'center'});
+  if(sebulan){
+    doc.autoTable(Object.assign({startY:29,head:[['Nama','Hadir','Izin','Sakit','Alpa','% Hadir']],body:d.ringkas},GAYA));
+    if(d.rinci.length)doc.autoTable(Object.assign({startY:doc.lastAutoTable.finalY+8,head:[['Tanggal','Nama','Status','Keterangan']],body:d.rinci},GAYA));
+  }else doc.autoTable(Object.assign({startY:29,head:[['No','Nama','Keterangan']],body:a.map(function(m,n){return[n+1,m.nama,st(t,m.id)+(ket(t,m.id)?' - '+ket(t,m.id):'')]})},GAYA));
+  var cat=Object.keys(pohon.catatan||{}).filter(function(x){return sebulan?!d.pilih&&x.startsWith(d.bln):x===t}).sort();
+  if(cat.length)doc.autoTable(Object.assign({startY:doc.lastAutoTable.finalY+8,head:[['Tanggal','Catatan']],body:cat.map(function(x){return[dmy(x),catatanT(x)]})},GAYA));
+  simpanPdf(doc,'absen-'+(sebulan?d.bln+(d.pilih?'-'+d.a[0].nama.replace(/[^A-Za-z0-9]+/g,'-'):''):t)+'.pdf');
+}
+$('pdf').onclick=function(){unduh(false)};$('pdfb').onclick=function(){unduh(true)};
+$('zs').onclick=function(){var a=$('za').value,b=$('zb').value;if(!a||!b||ms(a)>=ms(b)){say('Isi jam mulai dan selesai dengan benar.');return}tulis({'publik/info/izin':{a:ms(a),b:ms(b)}});say('Jam absen disimpan.')};
+$('zh').onclick=function(){$('za').value='';$('zb').value='';tulis({'publik/info/izin':null});say('Absen bebas kapan saja.')};
+var yakinReset=0;
+$('reset').onclick=function(){
+  if(Date.now()-yakinReset>5000){yakinReset=Date.now();$('reset').textContent='Tekan lagi untuk HAPUS SEMUA';setTimeout(function(){$('reset').textContent='Reset semua absen'},5000);return}
+  yakinReset=0;$('reset').textContent='Reset semua absen';tulis({absen:null,catatan:null});say('Semua absen dihapus.')};
+function mulai(){if(window.Android&&Android.sesi)Android.sesi(sesi.r,true);$('masuk').hidden=true;$('isi').hidden=false;buka('beranda');dengar('',gambar)}
+$('masuk').onsubmit=async function(e){e.preventDefault();say('Masuk…');
+  try{await akun('signInWithPassword',{email:$('email').value.trim(),password:$('sandi').value})}catch(x){say('Gagal masuk ('+x.message+').');return}
+  if(sesi.u!==ADMIN){simpanSesi(null);token='';say('Akun ini bukan admin.');return}
+  $('sandi').value='';mulai()};
+$('keluar').onclick=function(){if(window.Android&&Android.sesi)Android.sesi('',true);tutup();simpanSesi(null);token='';pohon={};$('isi').hidden=true;$('masuk').hidden=false};
+if(sesi&&sesi.u===ADMIN)mulai();else $('masuk').hidden=false;
+</script><script>(function(){
+var U='https://script.google.com/macros/s/AKfycbwDxEgSKF8irA6n7RGED8JrLDrbawqNr4Yl-rf135_W37fMLJ24URU9Y6JXJ3a_vahmSQ/exec';
+var d=$('setdrive');$('info').prepend(d);d.open=true;$('skrip').hidden=true;$('skrip').value=U;
+var b=el('button',$('tugas'),'⚙️ Pengaturan folder Drive','btn');b.type='button';b.style.width='100%';
+var k=$('judul').parentNode,br=k.querySelector('br');if(br)br.remove();
+var u=el('button',null,'Simpan & tampilkan ke siswa','utama');u.id='simpanbesar';u.type='button';u.onclick=function(){$('ubahtugas').onclick()};
+var baris=el('div',null,null,'dua'),lihat=el('a',null,'📂 Lihat file masuk','btn');lihat.target='_blank';
+baris.append($('tugasbaru'),lihat);k.after(u,baris);
+function tautan(){var f=(pohon.publik&&pohon.publik.tugas||{}).folder;if(f)lihat.href='https://drive.google.com/drive/folders/'+f}
+b.onclick=function(){buka('info')};
+var t0=tugas,i0=info,s0=$('setsimpan').onclick;
+tugas=function(){t0();tautan();$('skrip').value=U;d.open=true};
+info=function(){i0();tugas()};
+$('setsimpan').onclick=function(){$('skrip').value=U;s0.apply(this,arguments)};
+})();</script>
+<script>(function(){
+$('angka').hidden=true;$('belum').hidden=true;
+var br=$('beranda'),r=el('div',null,null,'kartu');r.id='persen';$('angka').before(r);
+br.append(el('h3',null,'📢 Pengumuman'),$('umumkan'),$('kirimumum'),$('listumum'));
+var d=$('setdrive');d.open=false;$('tugas').append(d);
+$('tugas').querySelectorAll('button.btn').forEach(function(b){if(/Pengaturan folder/.test(b.textContent))b.remove()});
+var b0=beranda,i0=info,t0=tugas;
+function rekap(){
+  var bln=hariIni().slice(0,7),n={},tot=0,a=siswa();
+  Object.keys(pohon.absen||{}).forEach(function(t){if(t.slice(0,7)!==bln)return;a.forEach(function(m){var x=st(t,m.id);if(x!=='Belum'){n[x]=(n[x]||0)+1;tot++}})});
+  r.textContent='';el('b',r,'Rekap bulan ini');
+  S.forEach(function(x){var v=tot?Math.round((n[x]||0)/tot*100):0,w=el('div',r,null,'bar');el('span',w,x);var i=el('i',el('em',w));i.style.width=v+'%';i.className=x;el('span',w,v+'%')});
+}
+beranda=function(){b0();rekap();i0()};
+tugas=function(){t0();d.hidden=false};
+info=function(){i0()};
+gambar();
+})();</script>
+<script>(function(){
+var h=el('button',null,'🗑️ Hapus tugas ini','btn'),yakin=0;h.type='button';h.style.width='100%';
+$('kiriman').after(h);
+h.onclick=function(){
+  if(Date.now()-yakin>5000){yakin=Date.now();h.textContent='Tekan lagi untuk hapus';setTimeout(function(){h.textContent='🗑️ Hapus tugas ini'},5000);return}
+  yakin=0;h.textContent='🗑️ Hapus tugas ini';tulis({'publik/tugas/id':null,'publik/tugas/judul':null,'publik/tugas/isi':null,'publik/info/tugas':null});say('Tugas dihapus.');
+};
+})();</script>
+<script>(function(){
+var U='https://script.google.com/macros/s/AKfycbwDxEgSKF8irA6n7RGED8JrLDrbawqNr4Yl-rf135_W37fMLJ24URU9Y6JXJ3a_vahmSQ/exec';
+var sec=$('tugas'),lamanya=tugas;
+Array.from(sec.children).forEach(function(c){if(c.id!=='kiriman'&&c.tagName!=='H3'&&!/Hapus tugas/.test(c.textContent))c.style.display='none'});
+var k=el('div',null,null,'kartu');el('b',k,'📝 Buat tugas');
+function isian(tag,ph,max){var e=el(tag,k);e.placeholder=ph;e.maxLength=max;e.setAttribute('aria-label',ph);e.style.width='100%';e.style.marginTop='8px';return e}
+var nj=isian('input','Judul tugas',80),ni=isian('textarea','Petunjuk tugas',1000),nf=isian('input','Link folder Google Drive',300);ni.rows=4;
+var kirim=el('button',k,'Kirim tugas ke mahasiswa','utama');kirim.type='button';kirim.style.width='100%';
+sec.prepend(k);
+var tanda=null;
+tugas=function(){
+  lamanya();
+  var g=pohon.publik&&pohon.publik.tugas||{},x=JSON.stringify([g.id,g.judul,g.isi,g.folder]);
+  if(x!==tanda){tanda=x;nj.value=g.judul||'';ni.value=g.isi||'';nf.value=g.folder?'https://drive.google.com/drive/folders/'+g.folder:''}
+};
+kirim.onclick=function(){
+  var j=nj.value.trim(),f=nf.value.match(/drive\.google\.com\/.*folders\/([A-Za-z0-9_-]+)/),g=pohon.publik&&pohon.publik.tugas||{};
+  if(!j){say('Isi judul tugas dulu.');return}
+  if(!f){say('Tempel link folder Google Drive.');return}
+  var x={'publik/tugas/judul':j,'publik/tugas/isi':ni.value.trim(),'publik/tugas/folder':f[1],'publik/tugas/skrip':U};
+  if(g.judul!==j||!g.id)x['publik/tugas/id']='t'+Date.now();
+  tulis(x);say('Tugas dikirim ke mahasiswa.');
+};
+if(tab==='tugas')tugas();
+})();</script>
+<script>(function(){
+function semua(){var g=pohon.publik&&pohon.publik.tugas||pohon.tugas||{},d=Object.assign({},g.daftar);if(g.id&&g.judul&&!d[g.id])d[g.id]={judul:g.judul,isi:g.isi,folder:g.folder,w:0};return Object.keys(d).map(function(i){return Object.assign({id:i},d[i])}).sort(function(a,b){return b.w-a.w})}
+
+var U='https://script.google.com/macros/s/AKfycbwDxEgSKF8irA6n7RGED8JrLDrbawqNr4Yl-rf135_W37fMLJ24URU9Y6JXJ3a_vahmSQ/exec';
+var sec=$('tugas');sec.textContent='';
+var tambah=el('button',sec,'➕ Tambah tugas','utama'),form=el('div',sec,null,'kartu'),list=el('div',sec);
+tambah.style.width='100%';form.hidden=true;el('b',form,'Tugas baru');
+function isian(tag,ph,max){var e=el(tag,form);e.placeholder=ph;e.maxLength=max;e.setAttribute('aria-label',ph);e.style.width='100%';e.style.marginTop='8px';return e}
+var j=isian('input','Judul tugas',80),d=isian('textarea','Deskripsi tugas',1000),l=isian('input','Link folder Google Drive tujuan',300);d.rows=3;
+var simpan=el('button',form,'Simpan','utama'),batal=el('button',form,'Batal');
+function tanda(t){var x=el('div',document.body,t,'toast');setTimeout(function(){x.remove()},3000)}
+async function kirim(x,pesan){await tulis(x);if(!/GAGAL/.test($('msg').textContent)){tanda(pesan);return true}tanda('❌ Gagal, coba lagi')}
+tambah.onclick=function(){form.hidden=false;j.focus()};batal.onclick=function(){form.hidden=true};
+simpan.onclick=async function(){
+  var f=l.value.match(/drive\.google\.com\/.*folders\/([A-Za-z0-9_-]+)/);
+  if(!j.value.trim()){tanda('Isi judul tugas dulu');return}if(!f){tanda('Link folder Drive belum benar');return}
+  var x={'publik/tugas/skrip':U};x['publik/tugas/daftar/t'+Date.now()]={judul:j.value.trim(),isi:d.value.trim(),folder:f[1],w:Date.now()};
+  simpan.disabled=true;if(await kirim(x,'✅ Tugas tersimpan')){j.value=d.value=l.value='';form.hidden=true}simpan.disabled=false;
+};
+function hapus(t){
+  var bg=el('div',document.body,null,'tanya'),k=el('div',bg,null,'kartu');el('p',k,'Hapus tugas "'+t.judul+'"?');
+  el('button',k,'Batal').onclick=function(){bg.remove()};
+  el('button',k,'Ya, hapus','utama').onclick=function(){bg.remove();var x={};x['publik/tugas/daftar/'+t.id]=null;var g=pohon.publik.tugas||{};if(g.id===t.id)['id','judul','isi','folder'].forEach(function(n){x['publik/tugas/'+n]=null});kirim(x,'🗑️ Tugas sudah dihapus')};
+}
+var lama='';
+tugas=function(){
+  var a=semua(),km=pohon.kiriman||{},s=JSON.stringify([a,km,siswa()]);if(s===lama&&list.hasChildNodes())return;lama=s;list.textContent='';
+  if(!a.length)el('div',list,'Belum ada tugas.','kartu');
+  a.forEach(function(t){
+    var c=el('div',list,null,'kartu');el('b',c,'📌 '+t.judul);if(t.isi)el('div',c,t.isi);
+    rekapTugas(t,c,km,siswa());
+    var b=el('a',c,'📂 Buka folder','btn');b.href='https://drive.google.com/drive/folders/'+t.folder;b.target='_blank';
+    el('button',c,'🗑️ Hapus tugas ini').onclick=function(){hapus(t)};ringkas(c,t);
+  });
+};
+if(tab==='tugas')tugas();
+})();</script>
+<style>.muat{display:flex;gap:8px;align-items:center;margin:6px 0;color:var(--ac)}.muat:before{content:'';width:18px;height:18px;border:3px solid rgba(127,127,127,.3);border-top-color:var(--ac);border-radius:50%;animation:putar .8s linear infinite}@keyframes putar{to{transform:rotate(360deg)}}.batang{height:10px;border-radius:9px;background:rgba(127,127,127,.25);overflow:hidden}.batang i{display:block;height:100%;background:var(--ac)}.baris{margin:8px 0;word-break:break-word}</style><script>
+function barisFile(box,label,f,tugas,siswaId,key,skrip,selesai){
+  var r=el('div',box,label,'baris');
+  if(/^https:\/\/drive\.google\.com\//.test(f.url)){var a=el('a',r,'👁️ Lihat','btn');a.href=f.url;a.target='_blank'}
+  var h=el('button',r,'🗑️ Hapus'),yakin=0;h.type='button';
+  h.onclick=async function(){
+    if(Date.now()-yakin>5000){yakin=Date.now();h.textContent='Tekan lagi untuk hapus';return}
+    h.disabled=true;var m=el('div',r,'Menghapus…','muat');
+    try{var j=await(await fetch(skrip,{method:'POST',body:JSON.stringify({aksi:'hapus',token:await tok(),tugas:tugas,siswa:siswaId,key:key})})).json();
+      if(!j.ok)throw new Error(j.pesan);say('File dihapus.');selesai(r)}
+    catch(e){say('Gagal hapus: '+e.message);h.disabled=false;h.textContent='🗑️ Hapus';m.remove()}
+  };
+}
+</script><script>
+function rekapTugas(t,c,km,daftar){
+  var sudah=[],belum=[],baris=[];
+  daftar.forEach(function(m){var f=Object.entries(km[t.id]&&km[t.id][m.id]||{});(f.length?sudah:belum).push({m:m,f:f})});
+  var p=daftar.length?Math.round(sudah.length*100/daftar.length):0;
+  el('b',c,p+'% terkumpul ('+sudah.length+' dari '+daftar.length+')');el('i',el('div',c,null,'batang')).style.width=p+'%';
+  var d=el('details',c);el('summary',d,'✅ Sudah mengumpulkan ('+sudah.length+')');
+  sudah.forEach(function(s){el('b',d,s.m.nama);s.f.forEach(function(x){barisFile(d,x[1].nama+' ',x[1],t.id,s.m.id,x[0],(pohon.publik.tugas||{}).skrip,function(r){if(pohon.kiriman&&pohon.kiriman[t.id]&&pohon.kiriman[t.id][s.m.id])delete pohon.kiriman[t.id][s.m.id][x[0]];r.remove();tugas()})})});
+  var b=el('details',c);el('summary',b,'❌ Belum mengumpulkan ('+belum.length+')');belum.forEach(function(s){el('div',b,s.m.nama)});
+  sudah.forEach(function(s){baris.push([s.m.nama,'Sudah',new Date(Math.max.apply(null,s.f.map(function(x){return x[1].w}))).toLocaleString('id-ID')])});
+  belum.forEach(function(s){baris.push([s.m.nama,'Belum','-'])});
+  var nama='tugas-'+t.judul.replace(/[^A-Za-z0-9]+/g,'-'),info=sudah.length+' dari '+daftar.length+' ('+p+'%)';
+  function aman(v){return String(v).replace(/[&<>]/g,function(k){return '&#'+k.charCodeAt(0)+';'})}
+  el('button',c,'📄 Download PDF').onclick=function(){var doc=new jspdf.jsPDF();doc.text('PENGUMPULAN: '+t.judul,14,16);doc.setFontSize(11);doc.text(info,14,23);doc.autoTable({startY:29,head:[['Nama','Status','Waktu']],body:baris});simpanPdf(doc,nama+'.pdf')};
+  el('button',c,'📊 Download Excel').onclick=function(){
+    var h='<html><meta charset="utf-8"><table border="1">'+[['Nama','Status','Waktu']].concat(baris).map(function(r){return '<tr>'+r.map(function(v){return '<td>'+aman(v)+'</td>'}).join('')+'</tr>'}).join('')+'</table></html>';
+    if(window.Android){Android.simpanPdf(nama+'.xls',btoa(unescape(encodeURIComponent(h))));say('Pilih tempat menyimpan Excel.')}
+    else{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([h]));a.download=nama+'.xls';a.click()}
+  };
+}
+</script><style>.ringkas{padding:0;background:none;border:0;box-shadow:none;margin:0}
+.kepala{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700}.kepala::-webkit-details-marker{display:none}
+.kepala span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kepala:after{content:'▾';font-size:20px}.ringkas[open]>.kepala:after{content:'▴'}
+.ringkas details{margin:6px 0;padding:10px 14px;border-radius:14px;box-shadow:none}.ringkas details summary{padding:0}
+.ringkas button,.ringkas a.btn{display:block;box-sizing:border-box;width:100%;margin:6px 0;padding:10px;border-radius:14px;box-shadow:none;text-align:center}
+.ringkas .merah{background:#dc2626;color:#fff;border-color:#dc2626}</style><script>
+var buka_={};
+function ingat(d,k){d.open=!!buka_[k];d.addEventListener('toggle',function(){buka_[k]=d.open})}
+function ringkas(c,t){
+  var d=document.createElement('details');d.className='ringkas';var s=el('summary',d,null,'kepala');
+  el('span',s,'📌 '+t.judul);el('small',s,parseInt(c.querySelector('.batang i').style.width)+'%');
+  var isi=Array.from(c.childNodes);isi.shift();c.textContent='';c.append(d);isi.forEach(function(x){d.append(x)});
+  var unduhan=Array.from(d.children).filter(function(x){return x.tagName==='BUTTON'&&/Download/.test(x.textContent)});
+  var r=document.createElement('details');el('summary',r,'⬇️ Download rekap');unduhan[0].before(r);unduhan.forEach(function(b){r.append(b)});
+  d.lastElementChild.classList.add('merah');
+  ingat(d,t.id);Array.from(d.querySelectorAll('details')).forEach(function(x,n){ingat(x,t.id+'-'+n)});
+}
+</script><script>
+function tanya(teks,pilihan){
+  var bg=el('div',document.body);bg.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:24px';
+  var k=el('div',bg,null,'kartu');k.style.cssText='background:var(--padat);width:100%;max-width:340px';el('b',k,teks);
+  pilihan.forEach(function(p){var b=el('button',k,p[0],p[2]);b.type='button';b.style.cssText='width:100%;margin-top:8px';b.onclick=function(){bg.remove();if(p[1])p[1]()}});
+}
+function ubahAbsen(t,m){
+  var s=st(t,m.id),x=s==='Belum'?'Hadir':S[(S.indexOf(s)+1)%S.length];
+  if(x!=='Hadir'){setStatus(t,m.id,x);return}
+  tanya('Ubah '+m.nama+' jadi Hadir?',[['✅ Ya, Hadir',function(){setStatus(t,m.id,'Hadir')},'utama'],['Bukan, pilih Izin',function(){setStatus(t,m.id,'Izin')}],['Batal']]);
+}
+function alfaOtomatis(){
+  var z=pohon.publik&&pohon.publik.info&&pohon.publik.info.izin;if(!z)return;
+  var n=new Date(Date.now()+25200000),t=n.toISOString().slice(0,10);
+  if(n.getTime()%86400000<=z.b)return;
+  var a=siswa();if(!a.some(function(m){return rec(t,m.id)}))return;
+  var x={};a.forEach(function(m){if(!rec(t,m.id))x['absen/'+t+'/'+m.id]={s:'Alpa',k:'',w:Date.now()}});
+  if(Object.keys(x).length)tulis(x);
+}
+setInterval(function(){alfaOtomatis()},15000);
+var hadirSemua=$('sisaH').onclick;
+$('sisaH').onclick=function(){tanya('Semua yang belum absen dijadikan Hadir?',[['✅ Ya, Hadir',hadirSemua,'utama'],['Batal']])};
+</script><script>
+function format(box,teks){
+  var re=/(https?:\/\/[^\s{}]+)|\{(merah|hijau|biru)\}([\s\S]*?)\{\/\2\}|\*([^*\n]+)\*|_([^_\n]+)_|~([^~\n]+)~/,m;
+  while((m=re.exec(teks))){
+    box.append(teks.slice(0,m.index));
+    if(m[1]){var a=el('a',box,m[1]);a.href=m[1];a.target='_blank';a.style.cssText='color:#2563eb;text-decoration:underline;word-break:break-all'}
+    else if(m[2]){var w=el('span',box);w.style.color={merah:'#dc2626',hijau:'#16a34a',biru:'#2563eb'}[m[2]];format(w,m[3])}
+    else format(el(m[4]?'b':m[5]?'i':'s',box),m[4]||m[5]||m[6]);
+    teks=teks.slice(m.index+m[0].length);
+  }
+  box.append(teks);
+}
+function polos(t){return t.replace(/\{\/?(merah|hijau|biru)\}/g,'').replace(/(^|\s)([*_~])([^\n]+?)\2(?=\s|$)/g,'$1$3')}
+
+ubahAbsen=function(t,m){
+  function set(s,k){var x={};x['absen/'+t+'/'+m.id]=s?{s:s,k:k||'',w:Date.now()}:null;tulis(x)}
+  function izin(){
+    tanya('Keterangan izin '+m.nama,[['Simpan',function(){var v=i.value.trim();if(!v){say('Keterangan izin wajib diisi.');izin();return}set('Izin',v)},'utama'],['Batal']]);
+    var k=document.body.lastElementChild.firstElementChild,i=document.createElement('input');i.placeholder='Alasan izin';i.maxLength=200;i.style.width='100%';i.value=st(t,m.id)==='Izin'?ket(t,m.id):'';k.children[0].after(i);i.focus();
+  }
+  tanya(m.nama+' · '+st(t,m.id),[
+    ['✅ Hadir',function(){tanya('Ubah '+m.nama+' jadi Hadir?',[['Ya, Hadir',function(){set('Hadir')},'utama'],['Batal']])}],
+    ['📝 Izin',izin],['🤒 Sakit',function(){set('Sakit','Sakit')}],['❌ Alpa',function(){set('Alpa')}],
+    ['Kosongkan (siswa isi sendiri)',function(){set(null)}],['Batal']]);
+};
+function libur(){return pohon.publik&&pohon.publik.info&&pohon.publik.info.libur||{}}
+var alfaLama=alfaOtomatis;
+alfaOtomatis=function(){var h=libur()[new Date(Date.now()+25200000).toISOString().slice(0,10)];if(!h||!h.l)alfaLama()};
+(function(){
+  var k=el('div',$('info'),null,'kartu');el('b',k,'📅 Hari libur & pengingat');
+  function isi(tipe,ph){var i=el('input',k);i.type=tipe;i.placeholder=ph||'';i.setAttribute('aria-label',ph||'Tanggal');i.style.width='100%';return i}
+  var tg=isi('date'),ct=isi('text','Catatan, mis. Libur semester');ct.maxLength=150;
+  var lb=el('label',k),cb=document.createElement('input');cb.type='checkbox';cb.checked=true;lb.append(cb,' Libur (tidak ada absen)');
+  var s=el('button',k,'Simpan','utama');s.type='button';s.style.width='100%';var list=el('div',k);
+  s.onclick=function(){if(!tg.value||!ct.value.trim()){say('Isi tanggal dan catatan.');return}var x={};x['publik/info/libur/'+tg.value]={c:ct.value.trim(),l:cb.checked};tulis(x);ct.value='';say('Tersimpan.')};
+  var lama='';
+  setInterval(function(){var d=libur(),j=JSON.stringify(d);if(j===lama)return;lama=j;list.textContent='';
+    Object.keys(d).sort().forEach(function(t){var r=el('div',list,indo(t)+' · '+(d[t].l?'LIBUR: ':'Pengingat: ')+d[t].c+' ');var h=el('button',r,'Hapus');h.type='button';h.onclick=function(){var x={};x['publik/info/libur/'+t]=null;tulis(x)}})},1000);
+})();
+var ubahId=null;
+function umumEdit(c,i,p){c.style.whiteSpace='pre-wrap';el('br',c);var e=el('button',c,'✏️ Edit');e.onclick=function(){ubahId=i;$('umumkan').value=p.teks;$('kirimumum').textContent='Simpan perubahan';$('umumkan').scrollIntoView();$('umumkan').focus()}}
+(function(){
+  var ta=$('umumkan'),bar=el('div',null);ta.before(bar);
+  [['B','*','*'],['I','_','_'],['S','~','~'],['🔴','{merah}','{/merah}'],['🟢','{hijau}','{/hijau}'],['🔵','{biru}','{/biru}']].forEach(function(f){
+    var b=el('button',bar,f[0]);b.type='button';b.onclick=function(){var a=ta.selectionStart,z=ta.selectionEnd,v=ta.value;ta.value=v.slice(0,a)+f[1]+(v.slice(a,z)||'teks')+f[2]+v.slice(z);ta.focus();ta.setSelectionRange(a+f[1].length,a+f[1].length+(z-a||4));lihat()}});
+  var pr=el('div',null,null,'kartu');ta.after(pr);
+  function lihat(){pr.textContent='';pr.style.whiteSpace='pre-wrap';pr.hidden=!ta.value;format(pr,ta.value)}
+  ta.addEventListener('input',lihat);setInterval(function(){if(!ta.value)pr.hidden=true},500);lihat();
+  var baru=$('kirimumum').onclick;
+  $('kirimumum').onclick=function(){
+    var v=ta.value.trim();if(!v)return;
+    if(!ubahId){baru();return}
+    var x={};x['publik/pengumuman/'+ubahId+'/teks']=v;ubahId=null;ta.value='';$('kirimumum').textContent='Umumkan';tulis(x);say('Pengumuman diubah.');
+  };
+})();
+if(tab==='info'||tab==='beranda')gambar();
+</script></body></html>

@@ -1,9 +1,5 @@
 <!DOCTYPE html>
-<html lang="id"><head>
-<link rel="manifest" href="a-manifest.json">
-<link rel="apple-touch-icon" href="a-icon-180.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="BKPI Admin"><meta charset="utf-8"><title>ABSENSI BKPI Admin</title>
+<html lang="id"><head><link rel="manifest" href="a-manifest.json"><link rel="apple-touch-icon" href="a-icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="BKPI Admin"><meta charset="utf-8"><title>ABSENSI BKPI Admin</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="a-app.css"></head><body>
 <header><h1>Admin BKPI</h1><button id="tema" type="button"></button></header>
 <p id="msg" role="status"></p>
@@ -412,15 +408,68 @@ function libur(){return pohon.publik&&pohon.publik.info&&pohon.publik.info.libur
 var alfaLama=alfaOtomatis;
 alfaOtomatis=function(){var h=libur()[new Date(Date.now()+25200000).toISOString().slice(0,10)];if(!h||!h.l)alfaLama()};
 (function(){
-  var k=el('div',$('info'),null,'kartu');el('b',k,'📅 Hari libur & pengingat');
-  function isi(tipe,ph){var i=el('input',k);i.type=tipe;i.placeholder=ph||'';i.setAttribute('aria-label',ph||'Tanggal');i.style.width='100%';return i}
-  var tg=isi('date'),ct=isi('text','Catatan, mis. Libur semester');ct.maxLength=150;
-  var lb=el('label',k),cb=document.createElement('input');cb.type='checkbox';cb.checked=true;lb.append(cb,' Libur (tidak ada absen)');
-  var s=el('button',k,'Simpan','utama');s.type='button';s.style.width='100%';var list=el('div',k);
-  s.onclick=function(){if(!tg.value||!ct.value.trim()){say('Isi tanggal dan catatan.');return}var x={};x['publik/info/libur/'+tg.value]={c:ct.value.trim(),l:cb.checked};tulis(x);ct.value='';say('Tersimpan.')};
-  var lama='';
-  setInterval(function(){var d=libur(),j=JSON.stringify(d);if(j===lama)return;lama=j;list.textContent='';
-    Object.keys(d).sort().forEach(function(t){var r=el('div',list,indo(t)+' · '+(d[t].l?'LIBUR: ':'Pengingat: ')+d[t].c+' ');var h=el('button',r,'Hapus');h.type='button';h.onclick=function(){var x={};x['publik/info/libur/'+t]=null;tulis(x)}})},1000);
+  var MINGGUAN='Libur akhir pekan',P='publik/info/libur/';
+  function hariWib(){return new Date(Date.now()+25200000).toISOString().slice(0,10)}
+  function geser(t,n){var d=new Date(t+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+  function hariKe(t){return new Date(t+'T00:00:00Z').getUTCDay()}
+  function deret(a,z){var r=[];for(var t=a;t<=z&&r.length<400;t=geser(t,1))r.push(t);return r}
+  var k=el('div',$('info'),null,'kartu');
+  function isi(tipe,label){el('div',k,label);var i=el('input',k);i.type=tipe;i.setAttribute('aria-label',label);i.style.width='100%';return i}
+  function tombol(teks){var b=el('button',k,teks,'utama');b.type='button';b.style.width='100%';return b}
+  function cek(teks){var l=el('label',k),c=document.createElement('input');c.type='checkbox';l.append(c,' '+teks+' ');return c}
+
+  el('b',k,'🗓️ Libur mingguan');el('div',k,'Centang hari libur kuliah:');
+  var hr=[[5,cek('Jumat')],[6,cek('Sabtu')],[0,cek('Minggu')]];
+  var m1=isi('date','Berlaku dari'),m2=isi('date','Sampai tanggal');
+  m1.value=hariWib();m2.value=geser(hariWib(),365);
+  tombol('Simpan libur mingguan').onclick=function(){
+    if(!m1.value||!m2.value||m2.value<m1.value){say('Periksa tanggalnya.');return}
+    var d=libur(),x={},pilih=hr.filter(function(a){return a[1].checked}).map(function(a){return a[0]});
+    Object.keys(d).forEach(function(t){if(t>=m1.value&&d[t].c===MINGGUAN)x[P+t]=null});
+    deret(m1.value,m2.value).forEach(function(t){
+      if(pilih.indexOf(hariKe(t))<0)return;
+      var ada=d[t];
+      if(!ada||ada.c===MINGGUAN)x[P+t]={c:MINGGUAN,l:true};
+      else if(!ada.l)x[P+t]={c:ada.c,l:true};
+    });
+    if(!Object.keys(x).length){say('Belum ada hari yang dicentang.');return}
+    tulis(x);say('Libur mingguan disimpan.');
+  };
+
+  el('b',k,'🏖️ Libur nasional / semester / lainnya');
+  var jd=isi('text','Judul, mis. Libur Semester Ganjil');jd.maxLength=150;
+  var d1=isi('date','Dari tanggal'),d2=isi('date','Sampai tanggal (kosongkan jika 1 hari)');
+  var cb=cek('Libur (tidak ada absen)');cb.checked=true;
+  tombol('Simpan libur').onclick=function(){
+    var judul=jd.value.trim(),z=d2.value||d1.value;
+    if(!judul||!d1.value){say('Isi judul dan tanggal.');return}
+    if(z<d1.value){say('Tanggal selesai lebih awal dari tanggal mulai.');return}
+    var r=deret(d1.value,z);
+    if(r[r.length-1]!==z){say('Rentang terlalu panjang (maksimal 400 hari).');return}
+    var x={};r.forEach(function(t){x[P+t]={c:judul,l:cb.checked}});
+    tulis(x);jd.value=d1.value=d2.value='';say('Tersimpan: '+r.length+' hari.');
+  };
+
+  el('b',k,'Daftar libur');var list=el('div',k),lama='';
+  function gambarLibur(){
+    var d=libur(),j=JSON.stringify(d);if(j===lama)return;lama=j;list.textContent='';
+    var hari=hariWib(),g=[],mingguan={};
+    Object.keys(d).sort().forEach(function(t){
+      if(d[t].c===MINGGUAN){if(t>=hari)mingguan[hariKe(t)]=true;return}
+      var p=g[g.length-1];
+      if(p&&p.c===d[t].c&&p.l===d[t].l&&geser(p.z,1)===t)p.z=t;else g.push({a:t,z:t,c:d[t].c,l:d[t].l});
+    });
+    hr.forEach(function(a){a[1].checked=!!mingguan[a[0]]});
+    if(!g.length)el('div',list,'Belum ada libur khusus.');
+    g.forEach(function(p){
+      var r=el('div',list,(p.l?'LIBUR: ':'Pengingat: ')+p.c+' · '+indo(p.a)+(p.z!==p.a?' s.d. '+indo(p.z):'')+' ');
+      var h=el('button',r,'Hapus');h.type='button';
+      h.onclick=function(){
+        tanya('Hapus "'+p.c+'"?',[['Ya, hapus',function(){var x={};deret(p.a,p.z).forEach(function(t){x[P+t]=t>=hari&&mingguan[hariKe(t)]?{c:MINGGUAN,l:true}:null});tulis(x)},'utama'],['Batal']]);
+      };
+    });
+  }
+  setInterval(gambarLibur,1000);
 })();
 var ubahId=null;
 function umumEdit(c,i,p){c.style.whiteSpace='pre-wrap';el('br',c);var e=el('button',c,'✏️ Edit');e.onclick=function(){ubahId=i;$('umumkan').value=p.teks;$('kirimumum').textContent='Simpan perubahan';$('umumkan').scrollIntoView();$('umumkan').focus()}}
@@ -439,4 +488,61 @@ function umumEdit(c,i,p){c.style.whiteSpace='pre-wrap';el('br',c);var e=el('butt
   };
 })();
 if(tab==='info'||tab==='beranda')gambar();
-</script></body></html>
+</script><script>(function(){
+var K={'Banda Aceh':[5.55,95.32],'Medan':[3.59,98.67],'Padang':[-0.95,100.35],'Pekanbaru':[0.51,101.45],'Palembang':[-2.98,104.76],'Bandar Lampung':[-5.43,105.26],'Serang':[-6.12,106.15],'Jakarta':[-6.2,106.82],'Bandung':[-6.91,107.61],'Cirebon':[-6.73,108.55],'Semarang':[-6.97,110.42],'Yogyakarta':[-7.8,110.37],'Surakarta':[-7.57,110.83],'Surabaya':[-7.25,112.75],'Malang':[-7.98,112.63],'Pontianak':[-0.03,109.34],'Banjarmasin':[-3.32,114.59],'Samarinda':[-0.5,117.15],'Denpasar':[-8.67,115.21],'Mataram':[-8.58,116.12],'Kupang':[-10.18,123.6],'Makassar':[-5.14,119.43],'Palu':[-0.9,119.87],'Manado':[1.47,124.84],'Ambon':[-3.7,128.18],'Jayapura':[-2.53,140.72]};
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null}
+var R=Math.PI/180,sin=function(a){return Math.sin(a*R)},cos=function(a){return Math.cos(a*R)};
+function jadwal(t,c){
+ var la=c[0],lo=c[1],u=Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()),d=u/86400000-10957.5+.5-lo/360;
+ var g=357.529+.98560028*d,q=280.459+.98564736*d,L=q+1.915*sin(g)+.02*sin(2*g),e=23.439-36e-8*d;
+ var ra=Math.atan2(cos(e)*sin(L),cos(L))/R/15,dek=Math.asin(sin(e)*sin(L))/R,eq=((q/15-ra)%24+36)%24-12,noon=12-lo/15-eq;
+ function T(a){return Math.acos((-sin(a)-sin(la)*sin(dek))/(cos(la)*cos(dek)))/R/15}
+ var as=-Math.atan(1/(1+Math.tan(Math.abs(la-dek)*R)))/R;
+ return [['Subuh',noon-T(20)],['Dzuhur',noon],['Ashar',noon+T(as)],['Maghrib',noon+T(.833)],['Isya',noon+T(18)]].map(function(x){return [x[0],Math.ceil((u+(x[1]+2/60)*3600000)/60000)*60000]})}
+window.jadwalSholat=jadwal;
+var st=document.createElement('style');
+st.textContent='.neon{position:relative;border-radius:22px;padding:18px;margin:12px 0;color:#eafcff;background:#0b1426;border:1px solid #5eead4aa;animation:neon 4s ease-in-out infinite;overflow:hidden}.neon:before{content:"";position:absolute;inset:-60%;background:radial-gradient(circle at 30% 30%,#22d3ee55,transparent 35%),radial-gradient(circle at 70% 70%,#a855f755,transparent 35%);animation:putar 14s linear infinite;pointer-events:none}.neon>*{position:relative}@keyframes neon{0%,100%{box-shadow:0 0 8px #22d3ee66,0 0 20px #22d3ee33}50%{box-shadow:0 0 14px #a855f799,0 0 36px #a855f755}}@keyframes putar{to{transform:rotate(360deg)}}.neon .lbr{font-size:44px;font-weight:900;letter-spacing:6px;text-align:center;text-shadow:0 0 8px #22d3ee,0 0 24px #22d3ee}.neon .j{display:flex;justify-content:space-between;text-align:center;font-size:12px;margin:10px 0}.neon .j b{display:block;font-size:15px}.neon .n{color:#5eead4;text-shadow:0 0 10px #5eead4}.neon select,.neon button{background:#16233d;color:#eafcff;border:1px solid #5eead466;border-radius:12px;padding:8px;margin:4px 4px 0 0;width:auto}@media(prefers-reduced-motion:reduce){.neon,.neon:before{animation:none}}';
+document.head.appendChild(st);
+function E(t,p,x,c){var e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;p.appendChild(e);return e}
+var sec=document.getElementById('beranda')||document.getElementById('absen');if(!sec)return;
+var w=document.createElement('div');sec.parentNode.insertBefore(w,sec);
+var lb=E('div',w,'','neon'),l1=E('div',lb,'LIBUR','lbr'),l2=E('div',lb);l2.style.textAlign='center';l2.style.fontWeight='700';
+var k=E('div',w,'','neon'),jd=E('b',k),J=E('div',k,'','j'),info=E('div',k),sel=E('select',k),tb=E('button',k);tb.type='button';sel.setAttribute('aria-label','Kota');
+Object.keys(K).forEach(function(n){E('option',sel,n)});sel.value=K[ls('kota')]?ls('kota'):'Jakarta';
+sel.onchange=function(){ls('kota',sel.value);gbr()};
+var on=ls('sholat')!=='mati';
+tb.onclick=function(){on=!on;ls('sholat',on?'nyala':'mati');gbr()};
+function jam(ms){var d=new Date(ms);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function gbr(){
+ w.hidden=sec.hidden;
+ var t=new Date(),h=new Date(Date.now()+25200000).toISOString().slice(0,10),x=(typeof libur==='function'?libur():{})[h];
+ lb.hidden=!(x&&x.l);if(x)l2.textContent=x.c;
+ var a=jadwal(t,K[sel.value]),next=a.filter(function(p){return p[1]>Date.now()})[0]||jadwal(new Date(Date.now()+86400000),K[sel.value])[0];
+ jd.textContent='🕌 Waktu Sholat · '+sel.value;
+ J.textContent='';a.forEach(function(p){var c=E('div',J,p[0],p[0]===next[0]?'n':'');E('b',c,jam(p[1]))});
+ var s=Math.ceil((next[1]-Date.now())/60000);info.textContent=next[0]+' '+Math.floor(s/60)+' jam '+(s%60)+' menit lagi';
+ tb.textContent=on?'🔔 Pengingat: Nyala':'🔕 Pengingat: Mati';
+ if(on)a.forEach(function(p){var lalu=Date.now()-p[1];
+  if(lalu>=0&&lalu<300000&&ls('adzan')!==String(p[1])){ls('adzan',p[1]);var m='Saatnya adzan '+p[0]+' untuk wilayah '+sel.value;
+   if(window.Android&&Android.kabar)Android.kabar(String(p[1]),'Waktu Sholat',m);
+   var b=E('div',document.body,'🕌 '+m+' (ketuk untuk tutup)','neon');b.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:100';b.onclick=function(){b.remove()}}})}
+gbr();setInterval(gbr,15000);
+new MutationObserver(function(){w.hidden=sec.hidden}).observe(sec,{attributes:true});
+})();</script>
+<script>(function(){
+function tutupHari(t){var h=libur()[t];return h&&h.l?h:null}
+var tulisLama=tulis;
+tulis=function(x){var y={},n=0;Object.keys(x).forEach(function(k){var m=k.match(/^absen\/([\d-]{10})\//);if(m&&x[k]!==null&&tutupHari(m[1])){n++;return}y[k]=x[k]});
+  if(n&&!Object.keys(y).length){say('Hari libur: daftar hadir dinonaktifkan.');return Promise.resolve()}return tulisLama(y)};
+function set(b,v){if(b.disabled!==v)b.disabled=v}
+var cat=document.createElement('div');cat.className='kartu';$('daftar').before(cat);
+function kunciLibur(){
+  var h=tutupHari($('tgl').value);
+  if(cat.hidden!==!h)cat.hidden=!h;var t=h?'🏖️ Libur: '+h.c+'. Daftar hadir dinonaktifkan.':'';if(cat.textContent!==t)cat.textContent=t;
+  document.querySelectorAll('#daftar button,#sisaH,#sisaA').forEach(function(b){set(b,!!h)});
+  document.querySelectorAll('#grid td').forEach(function(c){var b=c.querySelector('button');if(b)set(b,!!tutupHari($('bln').value+'-'+('0'+c.cellIndex).slice(-2)))});
+}
+new MutationObserver(kunciLibur).observe($('isi'),{childList:true,subtree:true});
+$('tgl').addEventListener('change',kunciLibur);setInterval(kunciLibur,1000);kunciLibur();
+})();</script>
+</body></html>

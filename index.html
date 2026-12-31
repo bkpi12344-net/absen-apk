@@ -1,13 +1,81 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Unduh BKPI Mahasiswa</title>
-<style>body{font-family:system-ui,sans-serif;background:#0b1f24;color:#fff;text-align:center;margin:0;padding:40px 20px}
-main{max-width:360px;margin:auto}img{width:96px;height:96px;border-radius:22px}
-a{display:block;margin:14px 0;padding:16px;border-radius:14px;background:#0f766e;color:#fff;text-decoration:none;font-weight:600}
-a.ios{background:#2563eb}p{color:#b8c7cc;font-size:14px;line-height:1.6}</style></head>
-<body><main><img src="m-icon-192.png" alt="BKPI"><h1>BKPI Mahasiswa</h1>
-<a href="BKPI-mahasiswa.apk" download>Android: Unduh APK</a>
-<p>Setelah terunduh, buka file-nya lalu izinkan instal aplikasi tidak dikenal.</p>
-<a class="ios" href="mahasiswa.html">iPhone: Buka Aplikasi</a>
-<p>Buka di Safari, tekan Bagikan, lalu pilih Tambah ke Layar Utama.</p>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Absensi BKPI: Unduh Aplikasi</title>
+<meta name="description" content="Aplikasi absensi, pengumuman, dan pengumpulan tugas kelas BKPI untuk Android dan iPhone.">
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;color:#eef6f7;line-height:1.6;background:radial-gradient(circle at 10% 0,#0f766e66,transparent 45%),radial-gradient(circle at 90% 20%,#4f46e555,transparent 45%),#0a1220;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:920px;margin:auto;padding:24px 18px}header{text-align:center;padding:32px 0}
+header img{width:104px;height:104px;border-radius:26px;box-shadow:0 12px 40px #0008}
+h1{font-size:clamp(30px,7vw,48px);margin:16px 0 8px;line-height:1.2}h2{margin:44px 0 16px;font-size:24px}h3{margin:0 0 6px;font-size:17px}
+p{color:#b7c7d3;margin:0}
+.btn{display:inline-block;margin:20px 6px 0;padding:14px 24px;border-radius:40px;font-weight:700;text-decoration:none;color:#fff;background:linear-gradient(135deg,#0d9488,#2563eb)}
+.alt{background:#ffffff1a;border:1px solid #ffffff33}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.card{background:#ffffff0f;border:1px solid #ffffff1f;border-radius:20px;padding:20px}
+ol,ul{color:#b7c7d3;padding-left:20px;margin:8px 0 0}
+details{margin-top:10px}summary{cursor:pointer;font-weight:600}
+footer{text-align:center;color:#7f93a3;padding:36px 0 12px;font-size:14px}
+body{background:linear-gradient(-45deg,#0a1220,#0f4c49,#1e1b5e,#3b1450);background-size:400% 400%;animation:warna 14s ease infinite}
+@keyframes warna{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
+h1{background:linear-gradient(90deg,#5eead4,#93c5fd,#f0abfc,#5eead4);background-size:300%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:kilau 6s linear infinite}
+@keyframes kilau{to{background-position:300%}}
+header img{animation:apung 4s ease-in-out infinite}@keyframes apung{50%{transform:translateY(-10px)}}
+.card{transition:transform .25s}.card:hover{transform:translateY(-4px)}
+.shots{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+figure{margin:0;flex:0 0 min(250px,72%);scroll-snap-align:center;text-align:center;color:#b7c7d3}
+figure img{width:100%;border-radius:26px;border:6px solid #111827;box-shadow:0 14px 40px #0008}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><main>
+<header><img src="m-icon-192.png" alt="Logo BKPI">
+<h1>Absensi BKPI</h1>
+<p>Absen, baca pengumuman, dan kumpulkan tugas kelas langsung dari HP.</p>
+<a class="btn" href="BKPI-mahasiswa.apk" download>⬇ Unduh untuk Android</a>
+<a class="btn alt" href="mahasiswa.html">Buka di iPhone</a></header>
+
+<h2>Tampilan Aplikasi</h2>
+<div class="shots"><figure><img src="tampilan-absen.png" alt="Tampilan Absen" loading="lazy"><figcaption>Absen</figcaption></figure><figure><img src="tampilan-tugas.png" alt="Tampilan Tugas" loading="lazy"><figcaption>Tugas</figcaption></figure><figure><img src="tampilan-rekap.png" alt="Tampilan Rekap" loading="lazy"><figcaption>Rekap</figcaption></figure></div>
+<p>Gambar contoh, bukan data asli.</p>
+
+<h2>Fungsi untuk Mahasiswa</h2>
+<div class="grid">
+<div class="card"><h3>✅ Absen harian</h3><p>Pilih Hadir, Izin, atau Sakit, lalu kirim sesuai jam absen yang berlaku.</p></div>
+<div class="card"><h3>📢 Pengumuman</h3><p>Lihat informasi dan tugas terbaru dari admin kelas.</p></div>
+<div class="card"><h3>📁 Kumpulkan tugas</h3><p>Kirim dokumen, foto, atau video ke Google Drive, maksimal 20 MB per file.</p></div>
+<div class="card"><h3>📊 Rekap bulanan</h3><p>Pantau kehadiranmu sendiri dan unduh dalam bentuk PDF.</p></div>
+</div>
+
+<h2>Fungsi untuk Admin</h2>
+<div class="card"><ul>
+<li>Melihat rekap harian, bulanan, dan grafik kehadiran 12 minggu.</li>
+<li>Mengatur jam absen dan hari libur.</li>
+<li>Membuat tugas, mengirim pengumuman, dan melihat siapa yang sudah mengumpulkan.</li>
+<li>Mengelola pengguna, password, dan penguncian HP.</li>
+<li>Membagikan rekap ke WhatsApp atau mengunduh PDF dan Excel.</li>
+</ul></div>
+
+<h2>Cara Unduh dan Pasang</h2>
+<div class="grid">
+<div class="card"><h3>🤖 Android</h3><ol>
+<li>Tekan <b>Unduh untuk Android</b>.</li>
+<li>Buka file APK yang sudah terunduh.</li>
+<li>Jika diminta, izinkan <b>instal aplikasi tidak dikenal</b>.</li>
+<li>Tekan <b>Instal</b>, lalu <b>Buka</b>.</li></ol></div>
+<div class="card"><h3>🍎 iPhone</h3><ol>
+<li>Buka halaman ini di <b>Safari</b>.</li>
+<li>Tekan <b>Buka di iPhone</b>.</li>
+<li>Tekan tombol <b>Bagikan</b>.</li>
+<li>Pilih <b>Tambah ke Layar Utama</b>, lalu <b>Tambah</b>.</li></ol></div>
+</div>
+
+<h2>Sekilas Perbandingan</h2>
+<div class="card"><p><b>Android</b> dipasang sebagai APK dan mendukung notifikasi. <b>iPhone</b> memakai versi web tanpa instal dari App Store, tetapi tanpa notifikasi, jadi buka aplikasinya untuk melihat pengumuman.</p></div>
+
+<h2>Pertanyaan Umum</h2>
+<div class="card">
+<details><summary>Bagaimana cara masuk pertama kali?</summary><p>Pilih nama kamu sendiri dan masukkan password. Nama akan terkunci di HP tersebut.</p></details>
+<details><summary>Ganti HP atau lupa password?</summary><p>Hubungi admin kelas untuk reset.</p></details>
+<details><summary>Perlu internet?</summary><p>Ya, untuk absen, pengumuman, dan kirim tugas.</p></details>
+</div>
+<footer>Absensi BKPI · untuk anggota kelas</footer>
 </main></body></html>

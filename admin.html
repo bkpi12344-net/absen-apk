@@ -525,7 +525,8 @@ function gbr(){
  if(on)a.forEach(function(p){var lalu=Date.now()-p[1];
   if(lalu>=0&&lalu<300000&&ls('adzan')!==String(p[1])){ls('adzan',p[1]);var m='Saatnya adzan '+p[0]+' untuk wilayah '+sel.value;
    if(window.Android&&Android.kabar)Android.kabar(String(p[1]),'Waktu Sholat',m);
-   var b=E('div',document.body,'🕌 '+m+' (ketuk untuk tutup)','neon');b.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:100';b.onclick=function(){b.remove()}}})}
+   dering(m)}})}
+var tes=E('button',k,'▶ Tes dering');tes.type='button';tes.onclick=function(){dering('Tes pengingat sholat')};
 gbr();setInterval(gbr,15000);
 new MutationObserver(function(){w.hidden=sec.hidden}).observe(sec,{attributes:true});
 })();</script>
@@ -545,4 +546,47 @@ function kunciLibur(){
 new MutationObserver(kunciLibur).observe($('isi'),{childList:true,subtree:true});
 $('tgl').addEventListener('change',kunciLibur);setInterval(kunciLibur,1000);kunciLibur();
 })();</script>
-</body></html>
+<script>
+(function(){
+var ac,t,gt,o;
+function siap(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}
+document.addEventListener('pointerdown',siap);
+window.dering=function(m){
+  if(o)o.tutup();try{siap()}catch(e){}
+  o=document.createElement('div');o.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:100;padding:16px;border-radius:18px;background:#0f3f46;color:#fff;box-shadow:0 0 24px #22d3ee';
+  o.textContent='🕌 '+m;
+  function nada(){if(!ac)return;ac.resume();var k=ac.createDynamicsCompressor();k.threshold.value=-12;k.connect(ac.destination);
+  [659,880,1109,1319,1109,880].forEach(function(f,i){var w=ac.currentTime+i*.22;[[1,1],[2,.35],[3,.15]].forEach(function(n){var s=ac.createOscillator(),g=ac.createGain();s.type='triangle';s.frequency.value=f*n[0];g.gain.setValueAtTime(0.001,w);g.gain.linearRampToValueAtTime(n[1],w+.02);g.gain.exponentialRampToValueAtTime(.001,w+.9);s.connect(g);g.connect(k);s.start(w);s.stop(w+.95)})})}
+  function getar(){if(navigator.vibrate)navigator.vibrate([1000,200,1000])}
+  function stopN(){clearInterval(t);t=0}
+  function stopG(){clearInterval(gt);gt=0;if(navigator.vibrate)navigator.vibrate(0)}
+  function tombol(x,f){var b=document.createElement('button');b.type='button';b.textContent=x;b.style.cssText='display:block;width:100%;margin-top:8px';b.onclick=f;o.appendChild(b)}
+  tombol('🔕 Matikan dering',stopN);if(navigator.vibrate)tombol('📴 Matikan getar',stopG);
+  o.tutup=function(){stopN();stopG();clearTimeout(o.habis);o.remove()};
+  tombol('✖ Tutup',function(){o.tutup()});
+  document.body.appendChild(o);nada();getar();t=setInterval(nada,2400);gt=setInterval(getar,2000);
+  o.habis=setTimeout(function(){stopN();stopG()},40000);
+};
+})();
+</script><style>#masuk{max-width:360px;margin:6vh auto;padding:28px 22px;border-radius:28px;background:var(--kaca);border:1px solid var(--tepi);box-shadow:0 20px 50px var(--bayang);text-align:center}
+#masuk input{box-sizing:border-box;width:100%;margin:6px 0;padding:14px 16px;border-radius:14px}#masuk .ikon{font-size:44px}#masuk h2{margin:8px 0 16px}
+#masuk .sandi{position:relative}#masuk .sandi input{padding-right:56px}#masuk .mata{position:absolute;right:6px;top:50%;transform:translateY(-50%);margin:0;padding:8px 10px;background:none;border:0;box-shadow:none;width:auto}
+#masuk .lupa{background:none;border:0;box-shadow:none;color:var(--ac);text-decoration:underline;margin-top:10px}</style>
+<script>
+(function(){
+var f=$('masuk'),s=$('sandi'),k=el('div',null);el('div',k,'🔐','ikon');el('h2',k,'Masuk Admin');f.prepend(k);
+var w=el('div',null,null,'sandi');s.before(w);w.append(s);
+var m=el('button',w,'👁️','mata');m.type='button';m.setAttribute('aria-label','Lihat password');
+m.onclick=function(){var l=s.type==='password';s.type=l?'text':'password';m.textContent=l?'🙈':'👁️';m.setAttribute('aria-label',l?'Sembunyikan password':'Lihat password')};
+var p=el('button',f,'Lupa sandi?','lupa'),jeda=0;p.type='button';
+p.onclick=async function(){
+  var e=$('email').value.trim();if(!e){say('Isi email admin dulu, lalu tekan Lupa sandi.');$('email').focus();return}
+  if(Date.now()<jeda){say('Tunggu sebentar sebelum kirim lagi.');return}
+  say('Mengirim…');
+  try{var r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key='+KEY_API,{method:'POST',headers:{'Content-Type':'application/json','X-Firebase-Locale':'id'},body:JSON.stringify({requestType:'PASSWORD_RESET',email:e})});
+    if(!r.ok)throw new Error((await r.json()).error.message);
+    jeda=Date.now()+60000;say('Jika email terdaftar, tautan ganti sandi sudah dikirim. Cek Kotak Masuk dan Spam.')}
+  catch(x){say('Gagal mengirim ('+x.message+').')}
+};
+})();
+</script></body></html>

@@ -253,8 +253,31 @@ function gbr(){
  if(on)a.forEach(function(p){var lalu=Date.now()-p[1];
   if(lalu>=0&&lalu<300000&&ls('adzan')!==String(p[1])){ls('adzan',p[1]);var m='Saatnya adzan '+p[0]+' untuk wilayah '+sel.value;
    if(window.Android&&Android.kabar)Android.kabar(String(p[1]),'Waktu Sholat',m);
-   var b=E('div',document.body,'🕌 '+m+' (ketuk untuk tutup)','neon');b.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:100';b.onclick=function(){b.remove()}}})}
+   dering(m)}})}
+var tes=E('button',k,'▶ Tes dering');tes.type='button';tes.onclick=function(){dering('Tes pengingat sholat')};
 gbr();setInterval(gbr,2000);
 new MutationObserver(function(){w.hidden=sec.hidden}).observe(sec,{attributes:true});
 })();</script>
-</body></html>
+<script>
+(function(){
+var ac,t,gt,o;
+function siap(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}
+document.addEventListener('pointerdown',siap);
+window.dering=function(m){
+  if(o)o.tutup();try{siap()}catch(e){}
+  o=document.createElement('div');o.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:100;padding:16px;border-radius:18px;background:#0f3f46;color:#fff;box-shadow:0 0 24px #22d3ee';
+  o.textContent='🕌 '+m;
+  function nada(){if(!ac)return;ac.resume();var k=ac.createDynamicsCompressor();k.threshold.value=-12;k.connect(ac.destination);
+  [659,880,1109,1319,1109,880].forEach(function(f,i){var w=ac.currentTime+i*.22;[[1,1],[2,.35],[3,.15]].forEach(function(n){var s=ac.createOscillator(),g=ac.createGain();s.type='triangle';s.frequency.value=f*n[0];g.gain.setValueAtTime(0.001,w);g.gain.linearRampToValueAtTime(n[1],w+.02);g.gain.exponentialRampToValueAtTime(.001,w+.9);s.connect(g);g.connect(k);s.start(w);s.stop(w+.95)})})}
+  function getar(){if(navigator.vibrate)navigator.vibrate([1000,200,1000])}
+  function stopN(){clearInterval(t);t=0}
+  function stopG(){clearInterval(gt);gt=0;if(navigator.vibrate)navigator.vibrate(0)}
+  function tombol(x,f){var b=document.createElement('button');b.type='button';b.textContent=x;b.style.cssText='display:block;width:100%;margin-top:8px';b.onclick=f;o.appendChild(b)}
+  tombol('🔕 Matikan dering',stopN);if(navigator.vibrate)tombol('📴 Matikan getar',stopG);
+  o.tutup=function(){stopN();stopG();clearTimeout(o.habis);o.remove()};
+  tombol('✖ Tutup',function(){o.tutup()});
+  document.body.appendChild(o);nada();getar();t=setInterval(nada,2400);gt=setInterval(getar,2000);
+  o.habis=setTimeout(function(){stopN();stopG()},40000);
+};
+})();
+</script></body></html>

@@ -589,4 +589,42 @@ p.onclick=async function(){
   catch(x){say('Gagal mengirim ('+x.message+').')}
 };
 })();
-</script></body></html>
+</script><script>(function(){var polosFmt=format;var fmt0=format;format=function(box,teks){fmt0(box,teks);box.querySelectorAll('a[href*="drive.google.com/file/d/"]').forEach(function(a){
+  var m=a.href.match(/\/d\/([\w-]+)\/view#(foto|video|file)/);if(!m||a.dataset.ok)return;a.dataset.ok=1;
+  var e=document.createElement(m[2]==='foto'?'img':'iframe');e.style.cssText='display:block;width:100%;border:0;border-radius:14px;margin:6px 0'+(m[2]==='foto'?'':';aspect-ratio:'+(m[2]==='video'?'16/9':'3/4'));
+  e.src=m[2]==='foto'?'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1000':'https://drive.google.com/file/d/'+m[1]+'/preview';
+  a.textContent='Buka '+m[2];a.before(e)})};
+
+var ta=$('umumkan'),bar=ta.previousElementSibling,pr=ta.nextElementSibling;bar.remove();pr.remove();
+var ed=el('div',null),tb=el('div',null),last=null;ed.contentEditable='true';ed.style.cssText='min-height:110px;padding:14px;border:1px solid var(--tepi);border-radius:16px;background:var(--kaca);font-weight:400;font-style:normal;white-space:pre-wrap;word-break:break-word';ta.before(tb,ed);ta.hidden=true;
+var W={'#dc2626':'merah','#16a34a':'hijau','#2563eb':'biru','rgb(220, 38, 38)':'merah','rgb(22, 163, 74)':'hijau','rgb(37, 99, 235)':'biru'};
+function gaya(n){var g={};for(var p=n.parentNode;p&&p!==ed;p=p.parentNode){var t=p.tagName,s=p.style;if(t==='B'||t==='STRONG'||s.fontWeight==='bold')g.b=1;if(t==='I'||t==='EM'||s.fontStyle==='italic')g.i=1;if(t==='S'||t==='STRIKE'||/line-through/.test(s.textDecoration))g.s=1;var c=p.getAttribute('color')||s.color;if(c&&!('c' in g))g.c=W[c]||''}return g}
+function serial(){var runs=[];function tambah(t,g){var k=JSON.stringify(g),l=runs[runs.length-1];if(l&&l.k===k)l.t+=t;else runs.push({k:k,g:g,t:t})}
+  (function jalan(n){n.childNodes.forEach(function(x){if(x.nodeType===3)tambah(x.data,gaya(x));else if(x.tagName==='BR')tambah('\n',{});else{if(/^(DIV|P)$/.test(x.tagName)&&runs.length&&!/\n$/.test(runs[runs.length-1].t))tambah('\n',{});jalan(x)}})})(ed);
+  return runs.map(function(r){return r.t.split('\n').map(function(b){var m=b.match(/^(\s*)([\s\S]*?)(\s*)$/),t=m[2],g=r.g;if(!t||/https?:\/\//.test(t))return b;if(g.s)t='~'+t+'~';if(g.i)t='_'+t+'_';if(g.b)t='*'+t+'*';if(g.c)t='{'+g.c+'}'+t+'{/'+g.c+'}';return m[1]+t+m[3]}).join('\n')}).join('').trim()}
+ed.oninput=function(){ta.value=last=serial()};
+setInterval(function(){if(ta.value!==last){last=ta.value;ed.textContent='';polosFmt(ed,last)}},300);
+var tombol_=[];function nyala(){tombol_.forEach(function(x){var f=x[1],on=f[2]?W[document.queryCommandValue('foreColor')]===W[f[2]]:document.queryCommandState(f[1]);x[0].style.outline=on?'3px solid var(--ac)':'';x[0].setAttribute('aria-pressed',on)})}
+document.addEventListener('selectionchange',function(){if(document.activeElement===ed)nyala()});
+[['B','bold'],['I','italic'],['S','strikeThrough'],['🔴','foreColor','#dc2626'],['🟢','foreColor','#16a34a'],['🔵','foreColor','#2563eb']].forEach(function(f){var b=el('button',tb,f[0]);b.type='button';b.onmousedown=function(e){e.preventDefault()};b.onclick=function(){ed.focus();var v=f[2]||null;if(v&&W[document.queryCommandValue('foreColor')]===W[v])v=getComputedStyle(ed).color;document.execCommand(f[1],false,v);ed.oninput();nyala()};tombol_.push([b,f])});
+var nr=el('button',tb,'✖ Normal');nr.type='button';nr.onmousedown=function(e){e.preventDefault()};nr.onclick=function(){ed.focus();var s=getSelection();if(s.isCollapsed)document.execCommand('selectAll');document.execCommand('removeFormat');document.execCommand('foreColor',false,getComputedStyle(ed).color);ed.oninput();nyala()};
+var fl=document.createElement('input'),st2=el('div',null);fl.type='file';fl.accept='image/*,video/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx';fl.setAttribute('aria-label','Lampirkan foto, video, atau file');ed.after(el('small',null,'📎 Lampirkan foto, video, atau file (maks. 100 MB)'),fl,st2);
+fl.onchange=async function(){var f=fl.files[0];if(!f)return;if(!f.size||f.size>104857600){say('Maksimal 100 MB.');fl.value='';return}
+  var url=((pohon.publik||{}).tugas||{}).skrip;if(!url){say('Simpan satu tugas dulu supaya link Apps Script tersedia.');return}
+  var mime=f.type||'application/octet-stream',sesi,id,P=4194304;st2.className='muat';st2.textContent='Menyiapkan…';$('kirimumum').disabled=fl.disabled=true;
+  async function kirim(o){o.aksi='umum';o.token=await tok();var j=await(await fetch(url,{method:'POST',body:JSON.stringify(o)})).json();if(!j.ok)throw new Error(j.pesan);return j}
+  function b64(b){return new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(r.result.split(',')[1])};r.onerror=no;r.readAsDataURL(b)})}
+  try{sesi=(await kirim({langkah:'mulai',nama:f.name,mime:mime})).sesi;if(!sesi)throw new Error('Apps Script belum diperbarui');
+    for(var a=0;a<f.size;a+=P){st2.textContent='Mengunggah '+Math.round(a*100/f.size)+'%… jangan tutup';var z=Math.min(a+P,f.size);id=(await kirim({sesi:sesi,mime:mime,awal:a,total:f.size,data:await b64(f.slice(a,z))})).id}
+    if(!id)throw new Error('Unggahan belum lengkap');
+    ta.value=(ta.value+'\nhttps://drive.google.com/file/d/'+id+'/view#'+(/^image/.test(mime)?'foto':/^video/.test(mime)?'video':'file')).trim();say('Lampiran siap. Tekan Umumkan.')}
+  catch(e){say('Gagal unggah: '+e.message)}
+  st2.className='';st2.textContent='';fl.value='';$('kirimumum').disabled=fl.disabled=false};
+var k=el('div',$('info'),null,'kartu');el('b',k,'🔄 Pemberitahuan update anggota');
+var ln=el('input',k),ps=el('input',k);ln.value='https://bkpi12344-net.github.io/absen-apk/';ln.setAttribute('aria-label','Link update');ps.placeholder='Pesan, mis. Versi baru sudah tersedia';ps.setAttribute('aria-label','Pesan update');ln.style.width=ps.style.width='100%';
+var on=el('button',k,'Tampilkan di anggota','utama'),off=el('button',k,'Matikan');on.type=off.type='button';
+function simpan(v){tulis({'publik/info/update':v})}
+on.onclick=function(){if(!/^https:\/\//.test(ln.value.trim())){say('Link harus diawali https://');return}simpan({link:ln.value.trim(),pesan:ps.value.trim()||'Versi baru sudah tersedia.',w:Date.now()});say('Pemberitahuan update dikirim.')};
+off.onclick=function(){simpan(null);say('Dimatikan.')};
+if(tab==='info'||tab==='beranda')gambar();
+})();</script></body></html>

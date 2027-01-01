@@ -280,4 +280,20 @@ window.dering=function(m){
   o.habis=setTimeout(function(){stopN();stopG()},40000);
 };
 })();
-</script></body></html>
+</script><script>(function(){var fmt0=format;format=function(box,teks){fmt0(box,teks);box.querySelectorAll('a[href*="drive.google.com/file/d/"]').forEach(function(a){
+  var m=a.href.match(/\/d\/([\w-]+)\/view#(foto|video|file)/);if(!m||a.dataset.ok)return;a.dataset.ok=1;
+  var e=document.createElement(m[2]==='foto'?'img':'iframe');e.style.cssText='display:block;width:100%;border:0;border-radius:14px;margin:6px 0'+(m[2]==='foto'?'':';aspect-ratio:'+(m[2]==='video'?'16/9':'3/4'));
+  e.src=m[2]==='foto'?'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1000':'https://drive.google.com/file/d/'+m[1]+'/preview';
+  a.textContent='Buka '+m[2];a.before(e)})};
+
+var tutup=0,o=null;
+setInterval(function(){var u=pohon.info&&pohon.info.update,sudah=0;try{sudah=localStorage.getItem('upd')}catch(e){}
+  if(!u||String(u.w)===sudah||u.w===tutup){if(o&&!u){o.remove();o=null}return}if(o)return;
+  o=el('div',document.body);o.style.cssText='position:fixed;inset:0;z-index:98;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px';
+  var k=el('div',o,null,'kartu');k.style.cssText='background:var(--padat);max-width:340px;width:100%;text-align:center';el('h3',k,'🔄 Ada pembaruan');el('p',k,u.pesan);
+  var a=el('a',k,'Update sekarang','btn');a.href=/^https:\/\//.test(u.link)?u.link:'#';a.target='_blank';
+  function tombol(t,f){var b=el('button',k,t);b.type='button';b.onclick=function(){f();o.remove();o=null}}
+  tombol('Nanti',function(){tutup=u.w});tombol('Sudah update',function(){tutup=u.w;try{localStorage.setItem('upd',u.w)}catch(e){}});
+},2000);
+if(pohon.pengumuman)umum();
+})();</script></body></html>
